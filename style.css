@@ -592,9 +592,11 @@ input, select { font-family: var(--font-body); }
   min-height: 520px;
   background:
     linear-gradient(130deg,
-      rgba(13,13,13,.03) 0%,
-      rgba(194,24,91,.06) 50%,
-      rgba(252,228,236,.25) 100%),
+      rgba(255,255,255,.96) 0%,
+      rgba(255,255,255,.82) 38%,
+      rgba(252,228,236,.18) 68%,
+      rgba(252,228,236,.05) 100%),
+    url('assets/images/hero-section.png') center 32% / cover no-repeat,
     var(--bg);
   display: flex;
   align-items: center;
@@ -919,23 +921,6 @@ input, select { font-family: var(--font-body); }
 .cwish:hover  { transform: scale(1.12); color: var(--c3); }
 .cwish.active { color: var(--c3); background: var(--accent-lt); }
 
-.cquick {
-  position: absolute;
-  bottom: -46px; left: 0; right: 0;
-  background: rgba(13,13,13,.9);
-  color: var(--c4);
-  text-align: center;
-  padding: 12px;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: .8px;
-  transition: bottom .28s ease;
-  cursor: pointer;
-  backdrop-filter: blur(4px);
-}
-.pcard:hover .cquick { bottom: 0; }
-.cquick:hover { background: var(--c2); color: #fff; }
-
 .cbody { padding: 14px 16px 18px; }
 .cbrand {
   font-size: 10px;
@@ -1078,11 +1063,22 @@ input, select { font-family: var(--font-body); }
 }
 .tchip i { color: var(--c3); }
 .tryon-v {
-  font-size: 88px;
   position: relative; z-index: 1;
   flex-shrink: 0;
-  filter: drop-shadow(0 10px 28px rgba(233,30,140,.4));
+  width: min(48%, 600px);
+  aspect-ratio: 1373 / 768;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 3px solid rgba(252,228,236,.75);
+  box-shadow: 0 12px 32px rgba(233,30,140,.35);
   animation: flt 3s ease-in-out infinite;
+}
+.tryon-v img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  object-position: center;
 }
 @keyframes flt { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
 
@@ -1730,6 +1726,7 @@ input, select { font-family: var(--font-body); }
   .sec  { padding: 40px 18px; }
   .ftr-top { grid-template-columns: 1fr 1fr; gap: 28px; padding: 44px 18px; }
   .tryon { margin: 0 18px 36px; flex-direction: column; padding: 30px 24px; }
+  .tryon-v { width: min(100%, 600px); }
   .catgrid { grid-template-columns: repeat(3, 1fr); }
 }
 
@@ -1737,10 +1734,13 @@ input, select { font-family: var(--font-body); }
   .hdr { padding: 0 16px; }
   .ann { padding: 9px 14px; font-size: 11px; }
   .catgrid { grid-template-columns: repeat(2, 1fr); }
-  .hero { min-height: auto; padding: 40px 16px; }
+  .hero {
+    min-height: 480px;
+    padding: 40px 16px;
+    background-position: 68% 32%, 68% 32%, center;
+  }
   .hero p { max-width: 100%; }
   .tryon { margin: 0 16px 32px; padding: 26px 20px; }
-  .tryon-v { font-size: 72px; }
   .rvscr { gap: 12px; }
   .ttags { justify-content: flex-start; }
   .nlsec { padding: 60px 18px; }
@@ -1769,7 +1769,6 @@ input, select { font-family: var(--font-body); }
   .sec { padding: 32px 14px; }
   .spgrid { grid-template-columns: 1fr; }
   .tryon { padding: 22px 18px; }
-  .tryon-v { font-size: 60px; }
   .lcard { padding: 28px 22px; }
   .nlsec { padding: 50px 14px; }
   .ftr-top { grid-template-columns: 1fr; gap: 32px; }

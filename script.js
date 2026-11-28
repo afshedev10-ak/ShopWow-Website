@@ -34,6 +34,19 @@ const PAGE          = 4;
 const AUTH_STORAGE  = 'shopwow_auth';
 const CART_STORAGE  = 'shopwow_cart';
 
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function escapeAttr(value) {
+  return escapeHtml(value);
+}
+
 
 function initHamburger() {
   const hdr = document.querySelector('.hdr');
@@ -108,7 +121,9 @@ function srchClearRecent() {
 
 
 function srchHighlight(text, q) {
-  if (!q) return text;
+  if (!q) return escapeHtml(text);
+  text = escapeHtml(text);
+  q = escapeHtml(q);
   const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
   return text.replace(re, '<mark>$1</mark>');
 }
@@ -141,9 +156,9 @@ function srchBuildDropdown(q, dropEl) {
       <button onclick="srchClearAllRecent()">Clear all</button>
     </div><div class="srch-recent-pills">`;
     recents.forEach(r => {
-      html += `<span class="srch-recent-pill" onclick="srchPickRecent('${r.replace(/'/g,"\\'")}')">
-        <i class="fa-solid fa-clock-rotate-left"></i>${r}
-        <button class="srch-pill-rm" onclick="event.stopPropagation();srchRemoveRecentUI('${r.replace(/'/g,"\\'")}')">✕</button>
+      html += `<span class="srch-recent-pill" onclick="srchPickRecent(${JSON.stringify(r).replace(/"/g, '&quot;')})">
+        <i class="fa-solid fa-clock-rotate-left"></i>${escapeHtml(r)}
+        <button class="srch-pill-rm" onclick="event.stopPropagation();srchRemoveRecentUI(${JSON.stringify(r).replace(/"/g, '&quot;')})">✕</button>
       </span>`;
     });
     html += '</div>';
@@ -162,7 +177,7 @@ function srchBuildDropdown(q, dropEl) {
     dropEl.innerHTML = `
       <div class="srch-empty">
         <i class="fa-solid fa-magnifying-glass"></i>
-        No products found for <strong>"${q}"</strong><br>
+        No products found for <strong>"${escapeHtml(q)}"</strong><br>
         <span style="font-size:12px;margin-top:4px;display:block">Try skincare, serum, lip, eye…</span>
       </div>`;
     return true;
@@ -189,8 +204,8 @@ function srchBuildDropdown(q, dropEl) {
 
   const totalMatches = PRODUCTS.filter(p => srchScore(p, q) > 0).length;
   if (totalMatches > SEARCH_DROPDOWN_MAX) {
-    html += `<div class="srch-see-all" onclick="srchSeeAll('${q.replace(/'/g,"\\'")}')">
-      <i class="fa-solid fa-arrow-right"></i> See all ${totalMatches} results for "${q}"
+    html += `<div class="srch-see-all" onclick="srchSeeAll(${JSON.stringify(q).replace(/"/g, '&quot;')})">
+      <i class="fa-solid fa-arrow-right"></i> See all ${totalMatches} results for "${escapeHtml(q)}"
     </div>`;
   }
 
@@ -273,7 +288,11 @@ function srchKbdMove(dir) {
   const rows = [...container.querySelectorAll('.srch-item')];
   if (!rows.length) return;
   rows.forEach(r => r.classList.remove('kbd-focus'));
-  _srchKbdIdx = Math.max(0, Math.min(rows.length - 1, _srchKbdIdx + dir));
+  if (dir > 0) {
+    _srchKbdIdx = _srchKbdIdx < 0 ? 0 : Math.min(rows.length - 1, _srchKbdIdx + 1);
+  } else {
+    _srchKbdIdx = _srchKbdIdx < 0 ? rows.length - 1 : Math.max(0, _srchKbdIdx - 1);
+  }
   rows[_srchKbdIdx].classList.add('kbd-focus');
   rows[_srchKbdIdx].scrollIntoView({ block: 'nearest' });
 }
@@ -500,7 +519,6 @@ function card(p) {
       <button class="cwish${inW?' active':''}" onclick="toggleWish('${p.id}',this,event)" aria-label="Wishlist">
         <i class="fa-${inW?'solid':'regular'} fa-heart"></i>
       </button>
-      <div class="cquick" onclick="event.stopPropagation();addCart('${p.id}')">⚡ Quick Add to Bag</div>
       ${soldOut ? '<div class="sold-out">Sold Out</div>' : ''}
     </div>
     <div class="cbody">
@@ -593,7 +611,7 @@ function liveSearch(q) {
     ? m.map(card).join('')
     : `<p style="color:var(--text-muted);grid-column:1/-1;text-align:center;padding:48px 20px">
          <i class="fa-solid fa-magnifying-glass" style="font-size:28px;display:block;margin-bottom:12px;color:var(--c4)"></i>
-         No products match <strong>"${q}"</strong>
+         No products match <strong>"${escapeHtml(q)}"</strong>
        </p>`;
 }
 
@@ -602,15 +620,29 @@ function saveCart() {
   try {
     localStorage.setItem(CART_STORAGE, JSON.stringify(cart));
   } catch (e) {
+    console.warn('Unable to save cart data:', e);
   }
 }
 
 function loadCart() {
   try {
     const saved = localStorage.getItem(CART_STORAGE);
-    if (saved) cart = JSON.parse(saved);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      cart = Array.isArray(parsed)
+        ? parsed.filter(i =>
+            i &&
+            typeof i.id === 'string' &&
+            typeof i.name === 'string' &&
+            Number.isFinite(i.price) &&
+            Number.isInteger(i.qty) &&
+            i.qty > 0
+          )
+        : [];
+    }
   } catch (e) {
     cart = [];
+    localStorage.removeItem(CART_STORAGE);
   }
   updateCartUI();
 }
@@ -646,6 +678,14 @@ function removeCart(id)  { cart = cart.filter(x => x.id !== id); updateCartUI();
 
 function chgQty(id, d) {
   const i = cart.find(x => x.id === id); if (!i) return;
+  const product = PRODUCTS.find(p => p.id === id);
+  if (d > 0) {
+    const limit = product?.stock ?? i.stock;
+    if (Number.isFinite(limit) && i.qty + d > limit) {
+      showToast('Not enough stock available for this item.');
+      return;
+    }
+  }
   i.qty += d;
   if (i.qty < 1) { removeCart(id); return; }
   updateCartUI(); renderCartItems(); saveCart();
@@ -698,7 +738,13 @@ function checkoutOrder() {
     return;
   }
 
-  const orders = JSON.parse(localStorage.getItem('shopwow_orders') || '[]');
+  let orders = [];
+  try {
+    const savedOrders = JSON.parse(localStorage.getItem('shopwow_orders') || '[]');
+    orders = Array.isArray(savedOrders) ? savedOrders : [];
+  } catch (e) {
+    localStorage.removeItem('shopwow_orders');
+  }
   orders.push({
     id: Date.now(),
     items: cart.map(i => ({ id: i.id, name: i.name, qty: i.qty, price: i.price })),
@@ -707,7 +753,13 @@ function checkoutOrder() {
     address,
     createdAt: new Date().toISOString()
   });
-  localStorage.setItem('shopwow_orders', JSON.stringify(orders));
+  try {
+    localStorage.setItem('shopwow_orders', JSON.stringify(orders));
+  } catch (e) {
+    console.warn('Unable to save order data:', e);
+    showToast('Unable to save this order on this device.');
+    return;
+  }
 
   
   cart = [];
@@ -751,13 +803,37 @@ function renderSale(cat = 'all') {
   const items = cat === 'all' ? SALE : SALE.filter(i => i.cat === cat);
   const spg = document.getElementById('spgrid');
   if (!spg) return;
-  spg.innerHTML = items.map(i => `<div class="scard" onclick="showToast('🛍 ${i.name} added!')">
-    <div class="scard-img"><img src="${i.img}" alt="${i.name}" loading="lazy" onerror="this.style.display='none'"></div>
+  spg.innerHTML = items.map(i => `<div class="scard" onclick='addSaleCart(${JSON.stringify(i).replace(/'/g, '&#039;')})'>
+    <div class="scard-img"><img src="${escapeAttr(i.img)}" alt="${escapeAttr(i.name)}" loading="lazy" onerror="this.style.display='none'"></div>
     <div class="scard-b">
-      <h3>${i.name}</h3>
+      <h3>${escapeHtml(i.name)}</h3>
       <div class="sprs"><span class="snow">$${i.now}</span><span class="swas">$${i.was}</span><span class="sdisc">-${i.disc}</span></div>
     </div>
   </div>`).join('');
+}
+
+function addSaleCart(item) {
+  const ex = cart.find(i => i.saleName === item.name);
+  if (ex) {
+    if (ex.qty + 1 > ex.stock) {
+      showToast('Not enough stock available for this item.');
+      return;
+    }
+    ex.qty++;
+  } else {
+    cart.push({
+      id: `sale-${item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`,
+      saleName: item.name,
+      name: item.name,
+      price: item.now,
+      qty: 1,
+      img: item.img,
+      stock: 99
+    });
+  }
+  updateCartUI();
+  saveCart();
+  showToast(`🛍 ${item.name} added to your bag!`);
 }
 
 function filterSale(cat, el) {
@@ -802,7 +878,11 @@ function loadAuth() {
 
 function saveAuth(user) {
   currentUser = user;
-  localStorage.setItem(AUTH_STORAGE, JSON.stringify({ user }));
+  try {
+    localStorage.setItem(AUTH_STORAGE, JSON.stringify({ user }));
+  } catch (e) {
+    console.warn('Unable to save account data:', e);
+  }
   updateAccountUI();
 }
 
@@ -914,7 +994,13 @@ function displayAccountPanel() {
 
   const list   = document.getElementById('auth-orders');
   if (!list) return;
-  const orders = JSON.parse(localStorage.getItem('shopwow_orders') || '[]');
+  let orders = [];
+  try {
+    const savedOrders = JSON.parse(localStorage.getItem('shopwow_orders') || '[]');
+    orders = Array.isArray(savedOrders) ? savedOrders : [];
+  } catch (e) {
+    localStorage.removeItem('shopwow_orders');
+  }
   list.innerHTML = '<h4>Recent orders</h4>' + (orders.length
     ? orders.slice().reverse().map(o =>
         `<div class="auth-order">
@@ -944,7 +1030,7 @@ function subscribe(id = 'nl-in') {
 
 function startCd(secs, ...ids) {
   function tick() {
-    if (secs < 0) secs = 8 * 3600;
+    if (secs < 0) secs = 0;
     const h = Math.floor(secs / 3600);
     const m = Math.floor((secs % 3600) / 60);
     const s = secs % 60;
@@ -1020,10 +1106,7 @@ const PRODUCT_DESCRIPTIONS = {
   p10: 'Precision-crafted liners in three essential shades. Waterproof, smudge-proof, and intensely pigmented for a sharp wing or a dramatic smoky look that lasts all day.',
   p11: 'Wake up to transformed skin. This rich overnight cream harnesses the power of retinol, ceramides, and peptides to repair, renew and deeply nourish while you sleep.',
   p12: 'Your daily UV shield that doubles as a moisturiser. Broad-spectrum SPF 50 protection in an ultra-light, non-greasy formula that leaves zero white cast — perfect under makeup.',
-  p13: 'Achieve seriously dramatic lashes with this volumising mascara. The hourglass wand lifts, separates and adds intense volume from root to tip. Buildable and transfer-resistant.',
-  p14: 'Hydration meets a hint of colour. These tinted lip balms feel weightless on lips, delivering 24-hour moisture with a subtle wash of your favourite shade.',
-  p15: 'The gold standard of anti-ageing serums. Encapsulated retinol is slowly released to minimise irritation while maximising results — smoother texture, smaller pores, firmer skin.',
-  p16: 'The ultimate gift for any beauty lover. This luxurious set includes six full-size bestsellers beautifully presented in a keepsake box — perfect for gifting or treating yourself.',
+  p13: 'A satin-finish lip gloss set that adds luminous shine and comfortable hydration. Each shade delivers buildable colour with a smooth, non-sticky feel.',
 };
 
 
@@ -1040,7 +1123,7 @@ const PRODUCT_EXTRA_IMGS = {
   p10: ['assets/images/vitaminc.webp','assets/images/highlighter.webp'],
   p11: ['assets/images/items.webp','assets/images/makeup2.webp'],
   p12: ['assets/images/foundation.webp','assets/images/syrum.webp'],
-  p13: ['assets/images/makeup.webp','assets/images/makeup2.webp'],
+  p13: ['assets/images/lipstick.webp','assets/images/lipstick2.webp'],
 };
 
 let _pdCurrentId = null;
@@ -1140,7 +1223,7 @@ function openProductDetail(id) {
   } else {
     atcBtn.disabled = false;
     atcBtn.innerHTML = '<i class="fa-solid fa-bag-shopping"></i> Add to Bag';
-    atcBtn.onclick = () => { addCart(id); showToast(`🛍 ${p.name} added to your bag!`); };
+    atcBtn.onclick = () => { addCart(id); };
   }
 
   
