@@ -1,4 +1,4 @@
-# ShopWow — Beauty & Wellness Store 💄
+# ShopWow — Beauty & Wellness Store 
 
 A fully responsive, front-end e-commerce demo built with **vanilla HTML, CSS, and JavaScript** — no frameworks, no build tools. Created as a portfolio piece to showcase UI/UX, interaction design, and clean front-end architecture.
 
@@ -8,7 +8,7 @@ https://afshedev10-shopwow.netlify.app/
 
 ---
 
-## ✨ Features
+##  Features
 
 - **Product catalog** with category filters, sorting, and "load more" pagination
 - **Live search** with autocomplete, keyword scoring, keyboard navigation, and recent-search history (`localStorage`)
@@ -22,7 +22,7 @@ https://afshedev10-shopwow.netlify.app/
 
 ---
 
-## 🛠️ Built With
+##  Built With
 
 - HTML5
 - CSS3 (custom properties, Grid, Flexbox)
@@ -31,7 +31,7 @@ https://afshedev10-shopwow.netlify.app/
 
 ---
 
-## 📁 Project Structure
+##  Project Structure
 
 ```
 shopwow/
@@ -45,7 +45,7 @@ shopwow/
 
 ---
 
-## 🚀 Getting Started
+##  Getting Started
 
 No build step required — this is a static site.
 
@@ -57,16 +57,16 @@ No build step required — this is a static site.
 
 ---
 
-## 🔒 Security Notes
+##  Security Notes
 
 - This project is a **frontend demo only**.
-- ❌ No password storage or hashing is implemented in the code.
+- No password storage or hashing is implemented in the code.
 - Login/authentication flows are **UI demonstrations** only.
-- ⚠️ For real applications, always use backend authentication with secure password hashing (bcrypt/argon2) and proper session management.
+- For real applications, always use backend authentication with secure password hashing (bcrypt/argon2) and proper session management.
 
 ---
 
-## 📌 Notes
+##  Notes
 
 - Cart and order data are stored in the browser's `localStorage` for demo purposes only — this is not a substitute for a real backend or database.
 - Checkout does not process real payments; no payment gateway is integrated.
@@ -74,11 +74,11 @@ No build step required — this is a static site.
 
 ---
 
-## 📄 License
+##  License
 
 No license — this project is for portfolio purposes only and is not intended for reuse or distribution.
 
 
-## 🙋 Author
+##  Author
 
 Built by **Afsheen Khan** — frontend developer focused on performance-minded, polished UI.
